@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 구독 구성 및 과제 작업 추천</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-grid">
+      <div class="masthead-copy">
+        <p class="eyebrow">알고리즘 과제</p>
+        <h1>AI 구독 구성 및 사용 한도 기반 과제 작업 추천</h1>
+        <p class="lede">여러 생성형 AI의 남은 세션·주간 한도 안에서 과제 작업을 나누고, 구독 조합을 비교합니다.</p>
+        <ul class="mast-points">
+          <li>남은 한도</li>
+          <li>작업 배분</li>
+          <li>구독 비교</li>
+        </ul>
+      </div>
+      <div class="mark" aria-hidden="true">
+        <svg class="mark-svg" viewBox="0 0 280 188">
+          <rect x="6" y="34" width="168" height="118" rx="20" fill="#0c241c"/>
+          <rect x="30" y="18" width="176" height="122" rx="20" fill="#1c4d3c"/>
+          <rect x="58" y="40" width="206" height="136" rx="20" fill="#f7f4ee"/>
+          <rect x="78" y="58" width="78" height="16" rx="8" fill="#d9f0e4"/>
+          <rect x="78" y="86" width="166" height="8" rx="4" fill="#e4ddd2"/>
+          <rect x="78" y="104" width="166" height="8" rx="4" fill="#d9e4ea"/>
+          <rect x="78" y="132" width="72" height="22" rx="8" fill="#efe8dc"/>
+          <rect x="158" y="132" width="82" height="22" rx="8" fill="#efe8dc"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="upload" aria-labelledby="upload-title">
+        <div class="upload-copy">
+          <h2 id="upload-title">CSV 불러오기</h2>
+          <p>C 프로그램이 저장한 결과 파일을 올리면 아래 탭에 표시됩니다. 여러 파일을 한 번에 선택할 수 있습니다.</p>
+          <ul class="file-targets">
+            <li>ai.csv</li>
+            <li>tasks.csv</li>
+            <li>result_assign.csv</li>
+            <li>result_unassigned.csv</li>
+            <li>result_plans.csv</li>
+            <li>result_verify.csv</li>
+          </ul>
+        </div>
+        <label class="file-well">
+          <span class="pick-btn">CSV 파일 선택</span>
+          <span class="well-hint">세션·주간 한도, 배분, 구독 비교, 검증 결과</span>
+          <input id="csv-input" type="file" accept=".csv,text/csv" multiple>
+        </label>
+        <div id="file-list" class="file-list" aria-live="polite"></div>
+        <p id="load-note" class="load-note" hidden></p>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="결과 화면">
+        <button type="button" class="tab is-active" role="tab" id="tab-status" data-tab="status" aria-selected="true" aria-controls="panel-status">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11.5h12M4 11.5V8M8 11.5V4.5M12 11.5V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          현재 상태
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-tasks" data-tab="tasks" aria-selected="false" aria-controls="panel-tasks" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          작업 목록
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-assign" data-tab="assign" aria-selected="false" aria-controls="panel-assign" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h6M7 3l2 2-2 2M13 11H7M9 9l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          배분 결과
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-unassigned" data-tab="unassigned" aria-selected="false" aria-controls="panel-unassigned" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 5.5l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          처리하지 못한 작업
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-plans" data-tab="plans" aria-selected="false" aria-controls="panel-plans" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="6" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          구독 비교
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-verify" data-tab="verify" aria-selected="false" aria-controls="panel-verify" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2l3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          검증
+        </button>
+      </div>
+
+      <section class="panel" role="tabpanel" id="panel-status" data-panel="status" aria-labelledby="tab-status">
+        <header class="panel-head">
+          <div>
+            <h2>현재 상태</h2>
+            <p>AI별 플랜, 월 구독료, 세션·주간 잔여 한도와 재설정 시각입니다.</p>
+          </div>
+          <ul class="legend" aria-label="한도 막대 색">
+            <li><span class="swatch swatch-session"></span>세션 한도</li>
+            <li><span class="swatch swatch-week"></span>주간 한도</li>
+          </ul>
+        </header>
+        <p class="hint">값이 -1이면 해당 항목은 <span class="is-unknown">알 수 없음</span>으로 표시됩니다.</p>
+        <div id="status-cards" class="card-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-tasks" data-panel="tasks" aria-labelledby="tab-tasks" hidden>
+        <header class="panel-head">
+          <div>
+            <h2>작업 목록</h2>
+            <p>배분 대상 과제 작업입니다. 마감 임박 여부는 마감 시각으로 나중에 판정합니다.</p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">작업명</th>
+                <th scope="col">과목</th>
+                <th scope="col">유형</th>
+                <th scope="col">단위 수</th>
+                <th scope="col">가치(1~5)</th>
+                <th scope="col">마감</th>
+                <th scope="col">마감 임박 여부</th>
+              </tr>
+            </thead>
+            <tbody id="tasks-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-assign" data-panel="assign" aria-labelledby="tab-assign" hidden>
+        <header class="panel-head">
+          <div>
+            <h2>배분 결과</h2>
+            <p>작업이 어느 AI에 몇 단위로 배정되었는지, 배분 후 남은 한도입니다.</p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">작업명</th>
+                <th scope="col">배정 AI</th>
+                <th scope="col">배분 단위</th>
+                <th scope="col">배분 후 세션 잔여</th>
+                <th scope="col">배분 후 주간 잔여</th>
+              </tr>
+            </thead>
+            <tbody id="assign-body"></tbody>
+          </table>
+        </div>
+        <div class="subsection">
+          <div class="panel-head">
+            <div>
+              <h3>AI별 한도 배분 전/후</h3>
+              <p class="hint-inline">세션 잔여와 주간 잔여를 배분 전과 배분 후로 나란히 둡니다. 배분 후는 연한 막대입니다.</p>
+            </div>
+            <ul class="legend" aria-label="배분 막대 색">
+              <li><span class="swatch swatch-session"></span>세션</li>
+              <li><span class="swatch swatch-week"></span>주간</li>
+              <li><span class="swatch swatch-after"></span>배분 후</li>
+            </ul>
+          </div>
+          <div id="assign-compare" class="compare-list" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-unassigned" data-panel="unassigned" aria-labelledby="tab-unassigned" hidden>
+        <header class="panel-head">
+          <div>
+            <h2>처리하지 못한 작업</h2>
+            <p>한도 안에 넣지 못한 작업과 그 이유입니다.</p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">작업명</th>
+                <th scope="col">남은 단위</th>
+                <th scope="col">이유<span class="th-sub">한도 부족 · 가능한 AI 없음 · 소모량 알 수 없음</span></th>
+              </tr>
+            </thead>
+            <tbody id="unassigned-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-plans" data-panel="plans" aria-labelledby="tab-plans" hidden>
+        <header class="panel-head">
+          <div>
+            <h2>구독 비교</h2>
+            <p>추천 조합과 전체 구독 조합의 비용, 완료 가치, 현재 구독과의 차액입니다.</p>
+          </div>
+        </header>
+        <article class="summary-card" aria-labelledby="plan-summary-title">
+          <div class="summary-banner">
+            <p class="banner-kicker">추천</p>
+            <h3 id="plan-summary-title">추천 조합</h3>
+            <p>지금 구독과 비교해 한도 안에서 더 맞는 구성입니다.</p>
+          </div>
+          <dl class="summary-dl" id="plan-summary">
+            <div>
+              <dt>조합 구성</dt>
+              <dd id="plan-combo">데이터 없음</dd>
+            </div>
+            <div>
+              <dt>월 구독료</dt>
+              <dd id="plan-cost">데이터 없음</dd>
+            </div>
+            <div>
+              <dt>완료 가치</dt>
+              <dd id="plan-value">데이터 없음</dd>
+            </div>
+            <div>
+              <dt>현재 대비 절감액 또는 추가 비용</dt>
+              <dd id="plan-delta">데이터 없음</dd>
+            </div>
+          </dl>
+        </article>
+        <div class="subsection">
+          <h3>전체 조합</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">조합</th>
+                  <th scope="col">월 구독료 합계</th>
+                  <th scope="col">완료 가치</th>
+                  <th scope="col">처리하지 못한 작업 수</th>
+                  <th scope="col">현재 대비 차액</th>
+                  <th scope="col">추천 여부</th>
+                </tr>
+              </thead>
+              <tbody id="plans-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-verify" data-panel="verify" aria-labelledby="tab-verify" hidden>
+        <header class="panel-head">
+          <div>
+            <h2>검증</h2>
+            <p>그리디 배분과 완전 탐색 결과를 테스트 입력별로 비교합니다.</p>
+          </div>
+        </header>
+        <div class="stat-grid" id="verify-summary">
+          <article class="stat">
+            <h3>테스트 입력 수</h3>
+            <p id="verify-count">데이터 없음</p>
+          </article>
+          <article class="stat">
+            <h3>그리디와 완전 탐색 일치율</h3>
+            <p id="verify-match">데이터 없음</p>
+          </article>
+          <article class="stat">
+            <h3>평균 달성률</h3>
+            <p id="verify-avg">데이터 없음</p>
+          </article>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">테스트 번호</th>
+                <th scope="col">그리디 결과</th>
+                <th scope="col">완전 탐색 결과</th>
+                <th scope="col">달성률</th>
+              </tr>
+            </thead>
+            <tbody id="verify-body"></tbody>
+          </table>
+        </div>
+        <div class="subsection note-block">
+          <label for="verify-note">반례 설명</label>
+          <textarea id="verify-note" class="note-area" readonly placeholder="데이터 없음"></textarea>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <template id="tpl-ai-card">
+    <article class="ai-card is-empty">
+      <div class="ai-identity">
+        <header class="ai-card-top">
+          <p class="empty-kicker">데이터 없음</p>
+          <p class="plan-chip"><span class="field-label">플랜</span> <span data-field="plan"></span></p>
+        </header>
+        <h3 class="ai-name"><span class="field-label">이름</span> <span data-field="name"></span></h3>
+        <p class="ai-price"><span class="field-label">월 구독료</span> <strong data-field="price"></strong></p>
+      </div>
+      <div class="ai-meters">
+        <div class="limit">
+          <div class="limit-top">
+            <span class="limit-name"><i class="swatch swatch-session"></i>세션 잔여 한도</span>
+            <span data-field="session"></span>
+          </div>
+          <div class="bar" data-bar="session"><span class="bar-fill"></span></div>
+        </div>
+        <div class="limit">
+          <div class="limit-top">
+            <span class="limit-name"><i class="swatch swatch-week"></i>주간 잔여 한도</span>
+            <span data-field="week"></span>
+          </div>
+          <div class="bar" data-bar="week"><span class="bar-fill bar-fill--week"></span></div>
+        </div>
+        <div class="reset-grid">
+          <div>
+            <span class="field-label">세션 재설정 시각</span>
+            <span data-field="session-reset"></span>
+          </div>
+          <div>
+            <span class="field-label">주간 재설정 시각</span>
+            <span data-field="week-reset"></span>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <template id="tpl-compare">
+    <article class="compare-card is-empty">
+      <header class="compare-head">
+        <p class="empty-kicker">데이터 없음</p>
+        <p class="compare-name"><span class="field-label">AI</span> <span data-field="name"></span></p>
+      </header>
+      <div class="compare-metric">
+        <h4><i class="swatch swatch-session"></i>세션 잔여</h4>
+        <div class="metric-row">
+          <span>배분 전</span>
+          <div class="bar"><span class="bar-fill"></span></div>
+          <span data-field="session-before"></span>
+        </div>
+        <div class="metric-row">
+          <span>배분 후</span>
+          <div class="bar"><span class="bar-fill bar-fill--after"></span></div>
+          <span data-field="session-after"></span>
+        </div>
+      </div>
+      <div class="compare-metric">
+        <h4><i class="swatch swatch-week"></i>주간 잔여</h4>
+        <div class="metric-row">
+          <span>배분 전</span>
+          <div class="bar"><span class="bar-fill bar-fill--week"></span></div>
+          <span data-field="week-before"></span>
+        </div>
+        <div class="metric-row">
+          <span>배분 후</span>
+          <div class="bar"><span class="bar-fill bar-fill--week bar-fill--after"></span></div>
+          <span data-field="week-after"></span>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
